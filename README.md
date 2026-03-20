@@ -5,50 +5,88 @@ Removes unnecessary bloat from Brave Browser.
 
 # What is disabled?
 
-The following items are disabled by appling brave debloat:
+The following items are disabled by applying brave debloat:
 
-* Brave rewards & Wallet
+* Brave Rewards & Wallet
 * Brave VPN
 * Brave AI/Leo
-* Changes Brave's ad-ridden homepage to [search.brave.com](https://search.brave.com) (*Only available on linux*)
-* Disables the password manager (I recommend using a third party password manager such as [Bitwarden](https://bitwarden.com) or [Proton Pass](https://proton.me/pass) that isn't tied to Brave sync or any one browser.)
-* Disabled Brave's Tor integration as it is insecure.
-* Ads numerous other privacy respecting options for Linux
+* Brave's Tor integration (insecure)
+* Password manager (we recommend a third party manager such as [Bitwarden](https://bitwarden.com) or [Proton Pass](https://proton.me/pass) that isn't tied to one browser)
+* Telemetry, metrics reporting, and feedback surveys
+* AI features (Gemini, GenAI, HelpMeWrite, Lens)
+* Privacy Sandbox / ad tracking features
+* Autofill for addresses and credit cards
+* Search suggestions, spell check service, and more
 
-## Add or Remove Your Own by updating the policies.json file (for Linux):
-* brave://policy/ [URL shows very close to real time updates of policy changes]
-* https://chromeenterprise.google/policies/ [Google Chrome website to explain many of the group policy options and choices] 
-* https://instinctive.app/chromesettings/  [Amazing resource to review what nearly every single group policy does]
+See [policies.json](policies.json) for the full list.
+
+## Customizing Policies
+**`policies.json` is the single source of truth.** Edit this one file and re-run the install script for your platform — all platforms read from it.
+
+* `brave://policy/` — shows real-time policy status in the browser
+* https://chromeenterprise.google/policies/ — Google's policy documentation
+* https://instinctive.app/chromesettings/ — detailed explanation of each policy
 
 -------
 
 # How does it work?
 
-Brave debloat uses [group policies](https://support.brave.com/hc/en-us/articles/360039248271-Group-Policy) typically used to manage organisations browsers to force disable fetures. Group policies are the only way to completly hide these fetures from settings and context menus.
+Brave debloat uses [group policies](https://support.brave.com/hc/en-us/articles/360039248271-Group-Policy) typically used to manage organisation browsers to force disable features. Group policies are the only way to completely hide these features from settings and context menus.
+
+Each install script reads `policies.json` and converts it to the platform's native policy format:
+* **Linux** — copies JSON to `/etc/brave/policies/managed/`
+* **macOS** — converts JSON to plist in `/Library/Managed Preferences/` (or `~/Library/Preferences/` for user mode)
+* **Windows** — writes registry keys under `HKLM:\Software\Policies\BraveSoftware\Brave` (or `HKCU:` for user mode)
 
 -------
 
 # Installation
+
+Each script supports two modes:
+
+| Mode | Flag | Admin required? | Effect |
+|------|------|-----------------|--------|
+| **System** (default) | *(none)* | Yes | Policies are **mandatory** — the browser enforces them fully, users cannot override them |
+| **User** | `--user` (macOS) / `-User` (Windows) | No | Policies apply to current user. On Windows they remain mandatory; on macOS they are "recommended" (may not be fully enforced for Brave-specific policies) |
+
+> **Important:** Brave-specific policies (Rewards, Wallet, Leo, Tor, VPN) may not fully work when set as user-level/recommended policies. For reliable enforcement, use system-level (admin) mode.
+
+> **Linux note:** Linux does not support user-level policies. Both mandatory and recommended modes require root. Use `--recommended` to install as recommended (user-overridable) policies.
+
 ## Windows
-* Download the brave_debloat-policies.reg file from the releases page.
-* Close Brave
-* Open the file
-* There will be several warnings about how the file could be dangerous, and it will ask for administer permissions. If you do not trust me you can open the file with notepad to verify that it is not malicious.
-* You can now open Brave and to verify that the changes were applied, you can visit brave://policy and it should show multiple policies applied.
+```powershell
+# System-wide (Run PowerShell as Administrator):
+.\brave-debloat-windows-install.ps1
+
+# Current user only (no admin needed):
+.\brave-debloat-windows-install.ps1 -User
+```
+Restart Brave and visit `brave://policy` to verify.
 
 ## Linux
-* Download brave-debloat-linux-install.sh from releases
-* Open your terminal
-* Type cd ~/Downloads or wherever you downloaded the file
-* Run ./brave-debloat-linux-install.sh (It may make you enter your password)
-* You can now open Brave and to verify that the changes were applied, you can visit brave://policy and it should show multiple policies applied.
-* In the end, your JSON file will live here: /etc/brave/policies/managed/policies.json
+```bash
+# Mandatory (locked):
+sudo ./brave-debloat-linux-install.sh
 
-## CMDline
-* Download brave_debloat-policies.json file from the releases page.
-* Close Brave and open your terminal.
-* Run the following commands: sudo mkdir /etc/brave/policies/managed -p then sudo cp ~/Downloads/brave_debloat-policies.json /etc/brave/policies/managed (if you download the file to a directory other than ~/Downloads you will need to change the command to match).
-* You can now open Brave and to verify that the changes were applied, you can visit brave://policy and it should show multiple policies applied.
+# Recommended (user can override):
+sudo ./brave-debloat-linux-install.sh --recommended
+```
+Restart Brave and visit `brave://policy` to verify.
+
+## macOS
+```bash
+# System-wide mandatory (locked):
+sudo ./brave-debloat-macos-install.sh
+
+# Current user only (recommended level, no admin needed):
+./brave-debloat-macos-install.sh --user
+```
+
+**Note:** Brave-specific policies (Rewards, Wallet, Leo, Tor) require **system-level** (mandatory) policies to work reliably. User-level mode may not enforce these policies. Use `sudo` mode for full effect.
+
+**Quit Brave completely** (Cmd+Q) before restarting. Visit `brave://policy` to verify.
+
+-------
 
 # Additional Resources
 If you are running a network DNS server, AdGuard, or PiHole, here is a handy list of domains to blacklist:
